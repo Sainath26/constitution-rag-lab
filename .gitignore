@@ -1,0 +1,9 @@
+backend/.venv/
+backend/venv/
+backend/package/
+backend/__pycache__/
+backend/chroma_data/
+backend/documents/*.pdf
+backend/deployment.zip
+frontend/node_modules/
+frontend/dist/

@@ -1,0 +1,14 @@
+services:
+  postgres:
+    container_name: chat_store
+    image: postgres:18-alpine
+    environment:
+      - POSTGRES_USER=harish
+      - POSTGRES_PASSWORD=harish@123
+      - POSTGRES_DB=chat_store
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+volumes:
+  postgres_data:
