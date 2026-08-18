@@ -1,3 +1,8 @@
+"""
+This script contains context aware parsing required
+The quality of this parsing method should be checked
+"""
+
 import re
 from pathlib import Path
 

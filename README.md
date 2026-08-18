@@ -1,5 +1,7 @@
 # Backend with local ChromaDB
 
+A careful empirical study of retrieval behaviour under controlled conditions.
+
 The Bedrock Knowledge Base has been replaced by an embedded, persistent Chroma
 database. Chroma uses its default local `all-MiniLM-L6-v2` embedding model, so
 there is no embedding API key or separate vector-database server.
