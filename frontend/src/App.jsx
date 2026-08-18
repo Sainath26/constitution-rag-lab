@@ -25,11 +25,15 @@ function App() {
     fetch(`${API_URL}/sessions/${sessionId}`)
       .then((res) => res.json())
       .then((data) => {
-        const loaded = data.history.map((m) => ({
-          role: m.role === "assistant" ? "bot" : "user",
-          text: m.content[0].text,
+        const loaded = data.map((message) => ({
+          role: message.role === "assistant" ? "bot" : "user",
+          text: message.content,
         }));
+
         setMessages(loaded);
+      })
+      .catch(() => {
+        setMessages([]);
       });
   }, [sessionId]);
 
@@ -105,7 +109,8 @@ function App() {
               padding: "8px 12px",
               borderRadius: 8,
               cursor: "pointer",
-              background: s.session_id === sessionId ? "#2563eb" : "transparent",
+              background:
+                s.session_id === sessionId ? "#2563eb" : "transparent",
               fontSize: 13,
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -117,7 +122,14 @@ function App() {
         ))}
       </div>
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: 20 }}>
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          padding: 20,
+        }}
+      >
         <div
           style={{
             flex: 1,

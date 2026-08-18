@@ -15,75 +15,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-class ChatRequest(BaseModel):
-    session_id: str
-    message: str
-
-
-@app.get("/")
-def health():
-    return {"status": "ok", "indexed_chunks": document_count()}
-
-
-@app.get("/sessions")
-def list_sessions():
-    result = chat_store.list_sessions()
-    return {"sessions": result}
-
-
-@app.get("/sessions/{session_id}")
-def get_session(session_id: str):
-    result = chat_store.get_session(session_id)
-    if result:
-        return {"session": result}
-    else:
-        return {"error": "Session not found"}
-
-
-
-
-@app.post("/chat")
-def chat(request: ChatRequest):
-    session = chat_store.get_session(request.session_id)
-
-    if session is None:
-        chat_store.create_session(
-            request.session_id,
-            request.message[:60],
-        )
-
-    chat_store.add_message(
-        request.session_id,
-        "user",
-        request.message,
-    )
-
-    message_rows = chat_store.get_messages(request.session_id)
-    history = []
-
-    for message in message_rows:
-        formatted_message = {
-            "role": message["role"],
-            "content": message["message_text"],
-        }
-        history.append(formatted_message)
-
+def run_rag_pipeline(question,history,limit=2):
     context = retrieve_context(
-        request.message,
-        limit=2,
+        question,
+        limit=limit,
     )
 
     if not context.strip():
-        output = "I don't know from the provided Constitution document."
-
-        chat_store.add_message(
-            request.session_id,
-            "assistant",
-            output,
-        )
-
-        return {"response": output}
+        return {
+            "status": "abstained",
+            "answer": (
+                "I don't know from the provided "
+                "Constitution document."
+            ),
+        }
 
     system_prompt = f"""
     You are a helpful assistant that answers questions using retrieved excerpts
@@ -115,10 +60,78 @@ def chat(request: ChatRequest):
 
     output = llm_client.chat(model_messages)
 
-    chat_store.add_message(
-        request.session_id,
-        "assistant",
-        output,
+    return {
+        "status": "completed",
+        "answer": output,
+    }
+
+
+
+
+
+class ChatRequest(BaseModel):
+    session_id: str
+    message: str
+
+
+@app.get("/")
+def health():
+    return {"status": "ok", "indexed_chunks": document_count()}
+
+
+@app.get("/sessions")
+def list_sessions():
+    result = chat_store.list_sessions()
+    return {"sessions": result}
+
+
+@app.get("/sessions/{session_id}")
+def get_session_messages(session_id: str):
+    message_rows = chat_store.get_messages(session_id)
+
+    messages = []
+
+    for message in message_rows:
+        messages.append({
+            "role": message["role"],
+            "content": message["message_text"],
+        })
+
+    return messages
+
+
+
+@app.post("/chat")
+def chat(request: ChatRequest):
+    session = chat_store.get_session(
+        request.session_id
     )
 
-    return {"response": output}
+    if session is None:
+        chat_store.create_session(request.session_id,request.message[:60],)
+
+    chat_store.add_message(request.session_id,"user",request.message,)
+
+    message_rows = chat_store.get_messages(request.session_id)
+
+    history = []
+
+    for message in message_rows:
+        formatted_message = {
+            "role": message["role"],
+            "content": message["message_text"],
+        }
+
+        history.append(formatted_message)
+
+    pipeline_result = run_rag_pipeline(
+        question=request.message,
+        history=history,
+        limit=2,
+    )
+
+    answer = pipeline_result["answer"]
+
+    chat_store.add_message(request.session_id,"assistant",answer,)
+
+    return {"response": answer,}
