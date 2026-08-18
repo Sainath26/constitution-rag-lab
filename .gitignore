@@ -7,3 +7,4 @@ backend/documents/*.pdf
 backend/deployment.zip
 frontend/node_modules/
 frontend/dist/
+backend/data/

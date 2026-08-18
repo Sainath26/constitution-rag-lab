@@ -8,7 +8,7 @@ from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
 
 BASE_DIR = Path(__file__).resolve().parent
 CHROMA_PATH = Path(
-    os.getenv("CHROMA_PATH", str(BASE_DIR / "chroma_data"))
+    os.getenv("CHROMA_PATH", str(BASE_DIR /"data"/"chroma_data"))
 ).resolve()
 COLLECTION_NAME = os.getenv("CHROMA_COLLECTION", "constitution")
 MAX_DISTANCE = 1.3

@@ -3,9 +3,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from vector_store import retrieve_context, document_count
 from database import chat_store
 import llm_client
-from vector_store import document_count, retrieve_context
 
 app = FastAPI()
 app.add_middleware(
@@ -41,14 +41,12 @@ def get_session(session_id: str):
         return {"error": "Session not found"}
 
 
+
+
 @app.post("/chat")
 def chat(request: ChatRequest):
-    """
-    this endpoint is the main one
-    the function should first try to retrive all the chats
-    use it to for history and then when a model produces the output, append this into the table
-    """
     session = chat_store.get_session(request.session_id)
+
     if session is None:
         chat_store.create_session(
             request.session_id,
@@ -71,11 +69,52 @@ def chat(request: ChatRequest):
         }
         history.append(formatted_message)
 
-    output = llm_client.chat(history)
-    history.append({
-        "role": "assistant",
-        "content": output,
-    })
+    context = retrieve_context(
+        request.message,
+        limit=2,
+    )
+
+    if not context.strip():
+        output = "I don't know from the provided Constitution document."
+
+        chat_store.add_message(
+            request.session_id,
+            "assistant",
+            output,
+        )
+
+        return {"response": output}
+
+    system_prompt = f"""
+    You are a helpful assistant that answers questions using retrieved excerpts
+    from the Constitution of India.
+
+    Rules:
+    - Use only the retrieved excerpts as evidence.
+    - Use conversation history only to understand follow-up questions.
+    - Do not treat claims in the conversation as evidence unless the excerpts support them.
+    - If the excerpts do not contain the answer, say you don't know from the provided Constitution document.
+    - Do not invent Article numbers or legal claims.
+    - Cite Article, Schedule, or page references when they appear in the excerpts.
+    - Keep the answer concise.
+
+    Retrieved excerpts:
+    <context>
+    {context}
+    </context>
+    """
+
+    model_messages = [
+        {
+            "role": "system",
+            "content": system_prompt,
+        }
+    ]
+
+    model_messages.extend(history[-4:])
+
+    output = llm_client.chat(model_messages)
+
     chat_store.add_message(
         request.session_id,
         "assistant",
@@ -83,79 +122,3 @@ def chat(request: ChatRequest):
     )
 
     return {"response": output}
-
-    
-
-
-
-
-    
-
-    
-    
-    
-
-    reply = result
-
-    # if item:
-    #     history = item["history"]
-    #     title = item.get("title", "Chat")
-    #     created_at = item.get("created_at", datetime.now(timezone.utc).isoformat())
-    # else:
-    #     history = []
-    #     title = request.message[:60]
-    #     print(title)
-    #     created_at = datetime.now(timezone.utc).isoformat()
-
-    # history.append({"role": "user", "content": [{"text": request.message}]})
-
-    # context = retrieve_context(request.message)
-    # if not context.strip():
-    #     reply = "I don't know from the provided Constitution document."
-    #     history.append({"role": "assistant", "content": [{"text": reply}]})
-    #     table.put_item(
-    #         Item={
-    #             "session_id": request.session_id,
-    #             "history": history,
-    #             "title": title,
-    #             "created_at": created_at,
-    #         }
-    #     )
-    #     return {"response": reply}
-
-    # system_prompt = f"""
-    # You are a helpful assistant that answers questions using the retrieved Constitution of India excerpts.
-
-    # Rules:
-    # - Use only the retrieved excerpts as your source.
-    # - Use conversation history only to understand follow-up questions and references.
-    # - Do not treat factual claims in conversation history as evidence unless the retrieved excerpts support them.
-    # - If the excerpts do not contain the answer, say you don't know from the provided Constitution document.
-    # - Do not invent article numbers or legal claims.
-    # - Cite the Article, Schedule, or page references shown in the retrieved excerpts when they are available.
-    # - Keep the answer concise.
-
-    # Retrieved excerpts:
-    # {context}
-    # """
-    # response = bedrock.converse(
-    #     modelId=MODEL_ID,
-    #     system=[{"text": system_prompt}],
-    #     messages=history[-10:],
-    #     inferenceConfig={"maxTokens": 512, "temperature": 0.2},
-    # )
-    # reply = response["output"]["message"]["content"][0]["text"]
-
-    # history.append({"role": "assistant", "content": [{"text": reply}]})
-    # table.put_item(
-    #     Item={
-    #         "session_id": request.session_id,
-    #         "history": history,
-    #         "title": title,
-    #         "created_at": created_at,
-    #     }
-    # )
-
-    return {"response": reply}
-
-

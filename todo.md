@@ -5,17 +5,19 @@
 
 Immediate next step:
 
-Finish settup the RAG completly.
+1. Add decorators to Inspector and a minimal UI
+2. Get golden QnA
+3. Dockerise after a stability checkpoint
 
 ### 2. Create a local semantic-RAG baseline
 
-- [ ] Replace Bedrock generation with Ollama.
-- [ ] Use a local embedding model.
-- [ ] Store embeddings in persistent ChromaDB.
-- [ ] Retain the existing context-aware chunking.
-- [ ] Preserve Part, Article, heading and chunk metadata.
-- [ ] Confirm the chatbot works without AWS credentials.
-- [ ] Confirm Chroma data survives application restarts.
+- [x] Replace Bedrock generation with Ollama.
+- [x] Use a local embedding model.
+- [x] Store embeddings in persistent ChromaDB.
+- [x] Retain the existing context-aware chunking.
+- [x] Preserve Part, Article, heading and chunk metadata.
+- [x] Confirm the chatbot works without AWS credentials.
+- [x] Confirm Chroma data survives application restarts.
 
 ### 3. Create the evaluation dataset
 

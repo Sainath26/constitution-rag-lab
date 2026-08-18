@@ -4,4 +4,5 @@ fastapi>=0.128,<1
 mangum>=0.20,<1
 pypdf>=6.6,<7
 uvicorn[standard]>=0.40,<1
-Psycopg
+psycopg[binary]
+ollama
