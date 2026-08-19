@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from langsmith import traceable
 
 from vector_store import retrieve_context, document_count
 from database import chat_store
@@ -15,6 +16,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@traceable(run_type = "chain", name = "constitution_rag_pipeline")
 def run_rag_pipeline(question,history,limit=2):
     context = retrieve_context(
         question,

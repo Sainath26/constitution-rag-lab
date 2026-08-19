@@ -4,7 +4,7 @@ from pathlib import Path
 
 import chromadb
 from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
-
+from langsmith import traceable
 
 BASE_DIR = Path(__file__).resolve().parent
 CHROMA_PATH = Path(
@@ -64,6 +64,10 @@ def store_chunks(chunks, source):
 
 
 # Retrieve structured candidates when the question names an Article explicitly.
+@traceable(
+    run_type="retriever",
+    name="article_retrieval",
+)
 def retrieve_by_article(question):
     article_numbers = [
         article_number.upper()
@@ -128,6 +132,7 @@ def retrieve_by_article(question):
     return retrieval_result
 
 # Select every chunk returned by exact Article lookup.
+@traceable(run_type="chain", name="article_context_selection")
 def select_article_context(retrieval_result):
     selected_candidates = retrieval_result["candidates"]
 
@@ -155,6 +160,10 @@ def select_article_context(retrieval_result):
 
 
 # Retrieve the most semantically similar local chunks for a general question.
+@traceable(
+    run_type="retriever",
+    name="vector_retrieval",
+)
 def retrieve_by_vector(question, limit):
     collection_size = collection.count()
 
@@ -206,7 +215,10 @@ def retrieve_by_vector(question, limit):
     retrieval_result["returned_count"] = len(candidates)
 
     return retrieval_result
-
+@traceable(
+    run_type="chain",
+    name="vector_context_selection",
+)
 def select_vector_context(
     retrieval_result,
     threshold=MAX_DISTANCE,
@@ -248,6 +260,10 @@ def select_vector_context(
 
 
 # Use exact Article retrieval first, then fall back to semantic vector search.
+@traceable(
+    run_type="chain",
+    name="retrieval_router",
+)
 def retrieve_context(question, limit=5):
     if not question.strip() or collection.count() == 0:
         return ""

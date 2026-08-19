@@ -6,3 +6,4 @@ pypdf>=6.6,<7
 uvicorn[standard]>=0.40,<1
 psycopg[binary]
 ollama
+langsmith
